@@ -2,7 +2,7 @@
 #define DIFF_STRUCT_H_INCLUDED
 
 struct DiffVariable_t {
-    char *variable_name;
+    const char *variable_name;
     int variable_num;
     int variable_hash;
     double variable_value;
@@ -16,7 +16,7 @@ enum DiffTypes {
 
 struct DiffType_t {
     DiffTypes type_num;
-    char *type_name;
+    const char *type_name;
 };
 
  const DiffType_t DIFFTAYPES_ARRAY[] = { // Знаю что хуйня, исправлюю когда-нибудь
@@ -25,17 +25,25 @@ struct DiffType_t {
     {NumberType,    "NUM"}
 };
 
-enum Commands {
+enum Operations {
     AddictionOperation,
     SubstractionOperation,
     MultiplicationOperation,
-    DivisionOperation
+    DivisionOperation,
+    OperationsCount
+};
+
+enum OperationArgumetsCount {
+    Binary,
+    Unary
 };
 
 struct Operation_t {
-    Commands operation_type;
-    char *operation_name;
+    Operations operation_type;
+    const char *operation_name;
     int operation_hash;
+    double (*operation_func_ptr) (double first_num, double second_num);
+    OperationArgumetsCount arguments_count;
 };
 
 union value_t {
@@ -58,13 +66,19 @@ struct DiffTree_t {
 
 int CountStringHashDJB2(const char *curr_string);
 
-extern Operation_t OPERATIONS_ARRAY[] = {
-{   AddictionOperation,     "+",    CountStringHashDJB2("+") }, // написать проверку, что все операции стоят на местах равных енамовскому значению
+extern Operation_t OPERATIONS_ARRAY[OperationsCount];
+
+bool FillOperationsArray();
+
+/*
+Operation_t const OPERATIONS_ARRAY[] = {
+{   AddictionOperation,     "+",    CountStringHashDJB2("+") }, // написать проверку, что все операции стоят на местах равных е
 {   SubstractionOperation,  "-",    CountStringHashDJB2("-") },
 {   MultiplicationOperation,"*",    CountStringHashDJB2("*") },
 {   DivisionOperation,      "/",    CountStringHashDJB2("/") } };
+*/
 
-const int OPERATIONS_COUNT = sizeof(OPERATIONS_ARRAY) / sizeof(Operation_t);
+//const int OPERATIONS_COUNT = sizeof(OPERATIONS_ARRAY) / sizeof(Operation_t);
 
 extern DiffVariable_t *variables_array;
 extern unsigned int variables_count;

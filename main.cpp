@@ -14,5 +14,10 @@ int main()
     DiffTree_t *diff_tree = CreateDiffirentialTree(&tree);
     DiffTreeDump(diff_tree, __FILE__, __FUNCTION__, __LINE__,
                  "DIFFERENTIAL TREE DUMP", NoDiffError);
+
+    CountConstants(diff_tree->root);
+    DiffTreeDump(diff_tree, __FILE__, __FUNCTION__, __LINE__,
+                 "DUMP AFTER COUNTIONG CONSTANTS", NoDiffError);
+
     return 0;
 }

@@ -169,7 +169,7 @@ const Operation_t *CheckIfDataIsOperationAndReturnIt(char *data_string, int data
 
     assert(data_string);
 
-    for (int i = 0; i < OPERATIONS_COUNT; i++)
+    for (int i = 0; i < OperationsCount; i++)
         if (data_hash == OPERATIONS_ARRAY[i].operation_hash)
             if (strcmp(data_string, OPERATIONS_ARRAY[i].operation_name) == 0)
 
@@ -195,7 +195,7 @@ DiffVariable_t *GetVariable(char *data_string, int data_hash) {
 
 //=============================================================================
 
-int CountStringHashDJB2(const char *curr_string) {
+int CountStringHashDJB2(const char *const curr_string) {
 
     assert(curr_string);
 
