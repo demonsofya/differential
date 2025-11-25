@@ -75,7 +75,7 @@ int DiffTreeVerify(DiffTree_t *tree) {
 //=============================================================================
 
 void DiffTreeDump(DiffTree_t *tree, const char *file_name, const char *function_name,
-              int line_number, const char *calling_reason_string, int curr_error) {
+                  int line_number, const char *calling_reason_string, int curr_error) {
 
     DiffTreeDumpPrintErrors(tree, file_name, function_name, line_number, calling_reason_string, curr_error);
 
@@ -85,7 +85,7 @@ void DiffTreeDump(DiffTree_t *tree, const char *file_name, const char *function_
 //-----------------------------------------------------------------------------
 
 void DiffTreeDumpPrintErrors(DiffTree_t *tree, const char *file_name, const char *function_name,
-                         int line_number, const char *calling_reason_string, int curr_error) {
+                             int line_number, const char *calling_reason_string, int curr_error) {
 
     int error = DiffTreeVerify(tree) | curr_error;
 
@@ -219,8 +219,10 @@ int DrawDotNode(const DiffNode_t *node, FILE *dot_file_ptr, int rank_num, int no
             break;
 
         default:
-            fprintf(dot_file_ptr, "%s [label = \"{ type = ? [%d] | value = %d | { 0 | 0 } }\", rank = %d]\n",
-                                curr_node_name, node->type, node->value, rank_num);
+            fprintf(stderr, "%s [label = \"{ type = ? [%d] | value = %.0lf | { 0 | 0 } }\", rank = %d]\n",
+                            curr_node_name, node->type, node->value.num_type_value, rank_num);
+            free(curr_node_name);
+            return curr_node_num;
     }
     
     if (node->left != NULL) {

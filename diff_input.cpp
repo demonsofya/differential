@@ -10,6 +10,7 @@
 
 #define INPUT_FILE_FOR_TREE "diff_input.txt"
 
+// TODO: not global
 DiffVariable_t *variables_array = (DiffVariable_t *) calloc(1, sizeof(DiffVariable_t) * 1);
 unsigned int variables_count = 0;
 
@@ -53,7 +54,7 @@ DiffNode_t *ReadCurrNode(char **curr_symbol) {
 
 ON_DEBUG(Print_Curr_Input_Information(*curr_symbol, "Dump in the begin of recursion"));
 
-    if (**curr_symbol == '(') {
+    if (**curr_symbol == '(') { // TODO: read node info
 
 ON_DEBUG(Print_Curr_Input_Information(*curr_symbol, "Dump in the begin of reading new node"));
 
@@ -91,7 +92,7 @@ ON_DEBUG(DifTreeDumpCreateGraphFile(new_node));
         return new_node;
     }
 
-    else {
+    else { // TODO: read node nil
 
 ON_DEBUG(Print_Curr_Input_Information(*curr_symbol, "Dump before nil"));
 
@@ -123,13 +124,17 @@ bool FillTypeAndValue(char **curr_symbol, DiffNode_t *curr_node) {
 ON_DEBUG(Print_Curr_Input_Information(*curr_symbol, "Dump before reading digit"));
 
     if (isdigit(**curr_symbol)) {
+       // TODO: GetAndFillNumber 
         curr_node->type = NumberType;
         sscanf(*curr_symbol, " %lf%n", &(curr_node->value.num_type_value), &data_len);
+        
         (*curr_symbol) += data_len;
         return true;
     }
 
 ON_DEBUG(Print_Curr_Input_Information(*curr_symbol, "Dump before reading operation"));
+
+       // TODO: GetNextWord 
 
     sscanf(*curr_symbol, " %*s%n", &data_len);
 
@@ -143,6 +148,7 @@ ON_DEBUG(fprintf(stderr, "curr data string is %s, size is %d\n", data_string, da
     const Operation_t *curr_operation = CheckIfDataIsOperationAndReturnIt(data_string, data_hash);
 
     if (curr_operation != NULL) {
+        // TODO: FillOperation
         curr_node->type = OperationType;
         curr_node->value.op_type_value = *curr_operation;
 
@@ -155,8 +161,9 @@ ON_DEBUG(Print_Curr_Input_Information(*curr_symbol, "Dump before reading variabl
     DiffVariable_t *curr_variable = GetVariable(data_string, data_hash);
 
     if (curr_variable != NULL) {
+        // TODO: FillVariable
         curr_node->type = VariableType;
-        curr_node->value.variable_type_value = *curr_variable;
+        curr_node->value.variable_type_value = *curr_variable; // TODO: сделать указателем и хранить variable как строку в таблице имен
 
         (*curr_symbol) += data_len;
         return true;
@@ -195,7 +202,7 @@ DiffVariable_t *GetVariable(char *data_string, int data_hash) {
 
 //=============================================================================
 
-int CountStringHashDJB2(const char *const curr_string) {
+int CountStringHashDJB2(const char *curr_string) {
 
     assert(curr_string);
 

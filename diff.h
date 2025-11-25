@@ -19,6 +19,8 @@ DiffNode_t *DiffirentialOperationNode(DiffNode_t *node);
 
 DiffNode_t *CountConstants(DiffNode_t *curr_node);
 
+DiffNode_t *DeleteUselessElements(DiffNode_t *curr_node);
+
 double RunAddictionOperation(double first_num, double second_num);
 double RunMultuplicationOperation(double first_num, double second_num);
 double RunDIvisionOperation(double first_num, double second_num);

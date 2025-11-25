@@ -15,9 +15,14 @@ int main()
     DiffTreeDump(diff_tree, __FILE__, __FUNCTION__, __LINE__,
                  "DIFFERENTIAL TREE DUMP", NoDiffError);
 
+    
     CountConstants(diff_tree->root);
     DiffTreeDump(diff_tree, __FILE__, __FUNCTION__, __LINE__,
                  "DUMP AFTER COUNTIONG CONSTANTS", NoDiffError);
+    
+    diff_tree->root = DeleteUselessElements(diff_tree->root);
+    DiffTreeDump(diff_tree, __FILE__, __FUNCTION__, __LINE__,
+                 "DUMP AFTER DELETING NEITRAL ELEMENTS", NoDiffError);
 
     return 0;
 }

@@ -66,10 +66,9 @@ struct DiffTree_t {
 
 int CountStringHashDJB2(const char *curr_string);
 
-extern Operation_t OPERATIONS_ARRAY[OperationsCount];
+extern const Operation_t* const OPERATIONS_ARRAY;
 
-bool FillOperationsArray();
-
+Operation_t *FillOperationsArray() ;
 /*
 Operation_t const OPERATIONS_ARRAY[] = {
 {   AddictionOperation,     "+",    CountStringHashDJB2("+") }, // написать проверку, что все операции стоят на местах равных е
