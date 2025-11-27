@@ -19,7 +19,7 @@ struct DiffType_t {
     const char *type_name;
 };
 
- const DiffType_t DIFFTAYPES_ARRAY[] = { // Знаю что хуйня, исправлюю когда-нибудь
+ const DiffType_t DIFFTYPES_ARRAY[] = { // Знаю что хуйня, исправлюю когда-нибудь
     {OperationType, "OP"},
     {VariableType,  "VAR"},
     {NumberType,    "NUM"}
@@ -30,10 +30,14 @@ enum Operations {
     SubstractionOperation,
     MultiplicationOperation,
     DivisionOperation,
-    OperationsCount
+    SinOperation,
+    CosOperation,
+    PowOperation,
+    ShOperation,
+    ChOperation
 };
 
-enum OperationArgumetsCount {
+enum OperationArgumentsCount {
     Binary,
     Unary
 };
@@ -43,7 +47,7 @@ struct Operation_t {
     const char *operation_name;
     int operation_hash;
     double (*operation_func_ptr) (double first_num, double second_num);
-    OperationArgumetsCount arguments_count;
+    OperationArgumentsCount arguments_count;
 };
 
 union value_t {
@@ -57,6 +61,7 @@ struct DiffNode_t {
     DiffNode_t *left;
     DiffNode_t *right;
     value_t value;
+    DiffNode_t *parent;
 };
 
 struct DiffTree_t {
@@ -64,30 +69,43 @@ struct DiffTree_t {
     int nodes_count;
 };
 
+double RunAddictionOperation(double first_num, double second_num);
+double RunMultiplicationOperation(double first_num, double second_num);
+double RunDIvisionOperation(double first_num, double second_num);
+double RunSubstractionOperation(double first_num, double second_num);
+double RunSinOperation(double first_num, double second_num);
+double RunCosOperation(double first_num, double second_num);
+double RunPowOperation(double first_num, double second_num);
+
 int CountStringHashDJB2(const char *curr_string);
 
-extern const Operation_t* const OPERATIONS_ARRAY;
+bool CheckIfOperationsArrayCorrect();
 
-Operation_t *FillOperationsArray() ;
-/*
 Operation_t const OPERATIONS_ARRAY[] = {
-{   AddictionOperation,     "+",    CountStringHashDJB2("+") }, // написать проверку, что все операции стоят на местах равных е
-{   SubstractionOperation,  "-",    CountStringHashDJB2("-") },
-{   MultiplicationOperation,"*",    CountStringHashDJB2("*") },
-{   DivisionOperation,      "/",    CountStringHashDJB2("/") } };
-*/
+{ AddictionOperation,     "+",  CountStringHashDJB2("+"),   RunAddictionOperation      , Binary },
+{ SubstractionOperation,  "-",  CountStringHashDJB2("-"),   RunSubstractionOperation   , Binary },
+{ MultiplicationOperation,"*",  CountStringHashDJB2("*"),   RunMultiplicationOperation , Binary },
+{ DivisionOperation,      "/",  CountStringHashDJB2("/"),   RunDIvisionOperation       , Binary }, 
+{ SinOperation,           "sin",CountStringHashDJB2("sin"), RunSinOperation            , Unary  },
+{ CosOperation,           "cos",CountStringHashDJB2("cos"), RunCosOperation            , Unary  },
+{ PowOperation,           "pow",CountStringHashDJB2("pow"), RunPowOperation            , Binary } };
 
-//const int OPERATIONS_COUNT = sizeof(OPERATIONS_ARRAY) / sizeof(Operation_t);
+const int OPERATIONS_COUNT = sizeof(OPERATIONS_ARRAY) / sizeof(Operation_t);
 
-extern DiffVariable_t *variables_array;
-extern unsigned int variables_count;
+const bool OperationsArrayCheckingResult = CheckIfOperationsArrayCorrect();
 
 DiffNode_t *GetDiffBaseFromFile();
 void SkipSpaces(char **curr_pos);
-DiffNode_t *ReadCurrNode(char **curr_symbol);
+DiffNode_t *ReadCurrNode(char **curr_symbol, DiffVariable_t *variables_array, unsigned int variables_count, DiffNode_t *parent_node);
 
-bool FillTypeAndValue(char **curr_symbol, DiffNode_t *curr_node);
+bool FillTypeAndValue(char **curr_symbol, DiffNode_t *curr_node, DiffVariable_t *variables_array, unsigned int variables_count);
 const Operation_t *CheckIfDataIsOperationAndReturnIt(char *data_string, int data_hash);
-DiffVariable_t *GetVariable(char *data_string, int data_hash);
+DiffVariable_t *GetVariable(char *data_string, int data_hash, DiffVariable_t *variables_array, unsigned int variables_count);
+
+bool GetEndFillNumber(char **curr_symbol, DiffNode_t *curr_node, size_t data_len);
+bool FillOperation(const Operation_t *curr_operation, char **curr_symbol, DiffNode_t *curr_node, size_t data_len);
+char *GetNextWord(char **curr_symbol, size_t data_len);
+
+bool FillVariable(char **curr_symbol, DiffNode_t *curr_node, DiffVariable_t *curr_variable, int data_len);
 
 #endif // DIFF_STRUCT_H_INCLUDED

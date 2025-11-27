@@ -11,8 +11,6 @@
 #define INPUT_FILE_FOR_TREE "diff_input.txt"
 
 // TODO: not global
-DiffVariable_t *variables_array = (DiffVariable_t *) calloc(1, sizeof(DiffVariable_t) * 1);
-unsigned int variables_count = 0;
 
 //=============================================================================
 
@@ -28,7 +26,10 @@ DiffNode_t *GetDiffBaseFromFile() {
 
 ON_DEBUG(buffer_begin = buffer);
 
-    return ReadCurrNode(&buffer);
+    DiffVariable_t *variables_array = (DiffVariable_t *) calloc(1, sizeof(DiffVariable_t) * 1);
+    unsigned int variables_count = 0;
+
+    return ReadCurrNode(&buffer, variables_array, variables_count, NULL);
 }
 
  //-----------------------------------------------------------------------------
@@ -46,7 +47,7 @@ ON_DEBUG(Print_Curr_Input_Information(*curr_pos, "Dump after skipping spaces"));
 
 //-----------------------------------------------------------------------------
 
-DiffNode_t *ReadCurrNode(char **curr_symbol) {
+DiffNode_t *ReadCurrNode(char **curr_symbol, DiffVariable_t *variables_array, unsigned int variables_count, DiffNode_t *parent_node) {
 
     assert(curr_symbol);
 
@@ -61,7 +62,9 @@ ON_DEBUG(Print_Curr_Input_Information(*curr_symbol, "Dump in the begin of readin
         DiffNode_t *new_node = (DiffNode_t *) calloc(1, sizeof(DiffNode_t));
         (*curr_symbol)++;
 
-        bool filling_result = FillTypeAndValue(curr_symbol, new_node);
+        new_node->parent = parent_node;
+
+        bool filling_result = FillTypeAndValue(curr_symbol, new_node, variables_array, variables_count);
 
         if (filling_result == false) {
             fprintf(stderr, "Read from input file error: ERROR WITH READING VALUE\n");
@@ -73,9 +76,9 @@ ON_DEBUG(DifTreeDumpCreateGraphFile(new_node));
 
 //ON_DEBUG(fprintf(SEREGA, "data is %s[%p]\n", new_node->value, &new_node->value));
 
-        new_node->left = ReadCurrNode(curr_symbol);
+        new_node->left = ReadCurrNode(curr_symbol, variables_array, variables_count, new_node);
 
-        new_node->right = ReadCurrNode(curr_symbol);
+        new_node->right = ReadCurrNode(curr_symbol, variables_array, variables_count, new_node);
 
         SkipSpaces(curr_symbol);
 
@@ -112,7 +115,7 @@ ON_DEBUG(Print_Curr_Input_Information(*curr_symbol, "Dump after nil"));
 
 //-----------------------------------------------------------------------------
 
-bool FillTypeAndValue(char **curr_symbol, DiffNode_t *curr_node) {
+bool FillTypeAndValue(char **curr_symbol, DiffNode_t *curr_node, DiffVariable_t *variables_array, unsigned int variables_count) {
 
     assert(curr_symbol);
     assert(curr_node);
@@ -120,63 +123,86 @@ bool FillTypeAndValue(char **curr_symbol, DiffNode_t *curr_node) {
     SkipSpaces(curr_symbol);
 
     size_t data_len = 0;
+    sscanf(*curr_symbol, " %*s%n", &data_len);
 
 ON_DEBUG(Print_Curr_Input_Information(*curr_symbol, "Dump before reading digit"));
 
-    if (isdigit(**curr_symbol)) {
-       // TODO: GetAndFillNumber 
-        curr_node->type = NumberType;
-        sscanf(*curr_symbol, " %lf%n", &(curr_node->value.num_type_value), &data_len);
-        
-        (*curr_symbol) += data_len;
-        return true;
-    }
+    if (isdigit(**curr_symbol))
+       return GetEndFillNumber(curr_symbol, curr_node, data_len);
 
 ON_DEBUG(Print_Curr_Input_Information(*curr_symbol, "Dump before reading operation"));
 
-       // TODO: GetNextWord 
-
-    sscanf(*curr_symbol, " %*s%n", &data_len);
-
-    char *data_string = (char *) calloc(data_len, sizeof(char));
-    sscanf(*curr_symbol, " %s", data_string);
-
-ON_DEBUG(fprintf(stderr, "curr data string is %s, size is %d\n", data_string, data_len));
-
+    char *data_string = GetNextWord(curr_symbol, data_len);
     int data_hash = CountStringHashDJB2(data_string);
 
     const Operation_t *curr_operation = CheckIfDataIsOperationAndReturnIt(data_string, data_hash);
 
-    if (curr_operation != NULL) {
-        // TODO: FillOperation
-        curr_node->type = OperationType;
-        curr_node->value.op_type_value = *curr_operation;
-
-        (*curr_symbol) += data_len;
-        return true;
-    }
+    if (curr_operation != NULL)
+        return FillOperation(curr_operation, curr_symbol, curr_node, data_len);
 
 ON_DEBUG(Print_Curr_Input_Information(*curr_symbol, "Dump before reading variable"));
 
-    DiffVariable_t *curr_variable = GetVariable(data_string, data_hash);
+    DiffVariable_t *curr_variable = GetVariable(data_string, data_hash, variables_array, variables_count);
 
-    if (curr_variable != NULL) {
-        // TODO: FillVariable
-        curr_node->type = VariableType;
-        curr_node->value.variable_type_value = *curr_variable; // TODO: сделать указателем и хранить variable как строку в таблице имен
-
-        (*curr_symbol) += data_len;
-        return true;
-    }
+    if (curr_variable != NULL) 
+        return FillVariable(curr_symbol, curr_node, curr_variable, data_len);
 
     return false;
+}
+
+bool FillVariable(char **curr_symbol, DiffNode_t *curr_node, DiffVariable_t *curr_variable, int data_len) {
+    
+    assert(curr_node);
+    assert(curr_variable);
+    assert(curr_variable);
+
+    curr_node->type = VariableType;
+    curr_node->value.variable_type_value = *curr_variable; 
+
+    (*curr_symbol) += data_len;
+    return true;
+}
+
+bool GetEndFillNumber(char **curr_symbol, DiffNode_t *curr_node, size_t data_len) {
+
+    assert(curr_symbol);
+    assert(curr_node);
+
+    curr_node->type = NumberType;
+    sscanf(*curr_symbol, " %lf", &(curr_node->value.num_type_value));
+    
+    (*curr_symbol) += data_len;
+    return true;
+}
+
+bool FillOperation(const Operation_t *curr_operation, char **curr_symbol, DiffNode_t *curr_node, size_t data_len) {
+    
+    assert(curr_operation);
+    assert(curr_symbol);
+    assert(curr_node);
+
+    curr_node->type = OperationType;
+    curr_node->value.op_type_value = *curr_operation;
+
+    (*curr_symbol) += data_len;
+    return true;
+}
+
+char *GetNextWord(char **curr_symbol, size_t data_len) {
+
+    assert(curr_symbol);
+
+    char *data_string = (char *) calloc(data_len, sizeof(char));
+    sscanf(*curr_symbol, " %s", data_string);    
+
+    return data_string;
 }
 
 const Operation_t *CheckIfDataIsOperationAndReturnIt(char *data_string, int data_hash) {
 
     assert(data_string);
 
-    for (int i = 0; i < OperationsCount; i++)
+    for (int i = 0; i < OPERATIONS_COUNT; i++)
         if (data_hash == OPERATIONS_ARRAY[i].operation_hash)
             if (strcmp(data_string, OPERATIONS_ARRAY[i].operation_name) == 0)
 
@@ -185,7 +211,7 @@ const Operation_t *CheckIfDataIsOperationAndReturnIt(char *data_string, int data
     return NULL;
 }
 
-DiffVariable_t *GetVariable(char *data_string, int data_hash) {
+DiffVariable_t *GetVariable(char *data_string, int data_hash, DiffVariable_t *variables_array, unsigned int variables_count) {
 
     assert(data_string);
 

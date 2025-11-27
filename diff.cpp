@@ -7,46 +7,27 @@
 #include "diff_struct.h"
 #include "diff.h"
 #include "lib/math/mathematics.h"
+#include "diff_tex.h"
 
 //#include "TXlib.h"
 
-const Operation_t* const OPERATIONS_ARRAY = FillOperationsArray();
+bool CheckIfOperationsArrayCorrect() {
 
-Operation_t *FillOperationsArray() {
+    for (int i = 0; i < OPERATIONS_COUNT; i++)
+        assert(OPERATIONS_ARRAY[i].operation_type == i);
 
-    static Operation_t tmp_operations_array[OperationsCount] = {};
-
-    tmp_operations_array[AddictionOperation]      = { AddictionOperation,     "+", CountStringHashDJB2("+"), RunAddictionOperation      , Binary };
-    tmp_operations_array[SubstractionOperation]   = { SubstractionOperation,  "-", CountStringHashDJB2("-"), RunSubstractionOperation   , Binary };
-    tmp_operations_array[MultiplicationOperation] = { MultiplicationOperation,"*", CountStringHashDJB2("*"), RunMultuplicationOperation , Binary };
-    tmp_operations_array[DivisionOperation]       = { DivisionOperation,      "/", CountStringHashDJB2("/"), RunDIvisionOperation       , Binary };
-
-    return tmp_operations_array;
+    return true;
 }
 
-// TODO: dsl.h 
+#define DEFINE_DSL
+#include "dsl.h"
 
-#define diffLeft(node) GetNodeDiffirential(node->left)
-#define diffRight(node) GetNodeDiffirential(node->right)
-
-#define copyRight(node) CopyNode(node->right)
-#define copyLeft(node)  CopyNode(node->left)
-
-#define Create_Add_Node_Op(node_1, node_2) \
-    CreateNewOperationNode(OperationType, node_1, node_2, OPERATIONS_ARRAY[AddictionOperation])
-
-#define Create_Mul_Node_Op(node_1, node_2) \
-    CreateNewOperationNode(OperationType, node_1, node_2, OPERATIONS_ARRAY[MultiplicationOperation])
-
-#define NodeNumValue(node) node->value.num_type_value
-
-
-DiffTree_t *CreateDiffirentialTree(DiffTree_t *tree) {
+DiffTree_t *CreateDifferentialTree(DiffTree_t *tree) {
 
     assert(tree);
 
     DiffTree_t *diff_tree = (DiffTree_t *) calloc(1, sizeof(DiffTree_t));
-    diff_tree->root = GetNodeDiffirential(tree->root);
+    diff_tree->root = GetNodeDifferential(tree->root);
 
     return diff_tree;
 }
@@ -94,11 +75,12 @@ DiffNode_t *CopyNode(DiffNode_t *node) {
     return CreateNewNode(node->type, node->left, node->right, node->value);
 }
 
-DiffNode_t *GetNodeDiffirential(DiffNode_t *node) {
+DiffNode_t *GetNodeDifferential(DiffNode_t *node) {
 
     assert(node);
-
+    
     DiffNode_t *diff_node = (DiffNode_t *) calloc(1, sizeof(DiffNode_t));
+    
     switch (node->type) {
         case NumberType:
             *diff_node = {NumberType, NULL, NULL, };
@@ -111,8 +93,13 @@ DiffNode_t *GetNodeDiffirential(DiffNode_t *node) {
             return diff_node;
         }
 
-        case OperationType:
-            return DiffirentialOperationNode(node);
+        case OperationType: {
+            DiffNode_t *new_node =  DifferentialOperationNode(node);
+            PRINT_TREE_BEFORE_DIFFERENTIATION_IN_TEX(node);
+            PRINT_TREE_AFTER_DIFFERENTIATION_IN_TEX(new_node);
+
+            return new_node;
+        }
 
         default:
             return NULL;
@@ -121,20 +108,31 @@ DiffNode_t *GetNodeDiffirential(DiffNode_t *node) {
     return NULL;
 }
 
-DiffNode_t *DiffirentialOperationNode(DiffNode_t *node) {
+DiffNode_t *DifferentialOperationNode(DiffNode_t *node) {
 
     assert(node);
 
-    switch (node->value.op_type_value.operation_type) {
+    switch (GET_OPERATION_TYPE(node)) {
         case AddictionOperation:
-            return CreateNewOperationNode(OperationType, diffLeft(node), diffRight(node), node->value.op_type_value);
-
-        case DivisionOperation:
-            return CreateNewOperationNode(OperationType, diffLeft(node), diffRight(node), OPERATIONS_ARRAY[DivisionOperation]);
+            return ADD_(dL, dR);
+        
+        case SubstractionOperation:
+            return SUB_(dL, dR);
 
         case MultiplicationOperation:
-            return Create_Add_Node_Op(Create_Mul_Node_Op(diffLeft(node), copyRight(node)), 
-                                      Create_Mul_Node_Op(copyLeft(node), diffRight(node)));
+            return ADD_(MUL_(dL, cR), MUL_(cL, dR));
+
+        case DivisionOperation:
+            return DIV_(ADD_(MUL_(dL, cR), MUL_(cR, dL)), MUL_(cR, cR));
+
+        case SinOperation:
+            return MUL_(COS_(cL, NULL), dL);
+
+        case CosOperation:
+            return MUL_(SIN_(cL, NULL), MUL_(dL, CreateNumNode(-1)));
+
+        case PowOperation:
+            return MUL_(MUL_(CreateNumNode(GET_NODE_NUM_VALUE(node->right)), POW_(cL, CreateNumNode(GET_NODE_NUM_VALUE(node->right) - 1))), dL);
 
         default:
             return NULL;
@@ -143,19 +141,30 @@ DiffNode_t *DiffirentialOperationNode(DiffNode_t *node) {
     return NULL;
 }
 
-#undef diffLeft
-#undef diffRight
+#define UNDEF_DSL
+#include "dsl.h"
 
-#undef copyRight
-#undef copyLeft
+DiffTree_t *SimplifyDiffTree(DiffTree_t *tree) {
 
-#undef Create_Add_Node_Op
-#undef Create_Mul_Node_Op
+    assert(tree);
+    
+    bool IsTreeChanged = true;
 
-// TODO: remove global
-bool IsTreeChanged = false;
+    while (IsTreeChanged) {
 
-DiffNode_t *CountConstants(DiffNode_t *curr_node) {
+        IsTreeChanged = false;
+        CountConstants(tree->root, &IsTreeChanged);
+        
+        DiffTreeDump(tree, __FILE__, __FUNCTION__, __LINE__,
+                    "DUMP AFTER COUNTING CONSTANTS TREE", NoDiffError);
+
+        tree->root = DeleteUselessElements(tree->root, &IsTreeChanged);
+    }
+
+    return tree;
+}
+
+DiffNode_t *CountConstants(DiffNode_t *curr_node, bool *IsTreeChanged) {
 
     assert(curr_node);
 
@@ -169,20 +178,19 @@ DiffNode_t *CountConstants(DiffNode_t *curr_node) {
         return NULL;
     
     if (curr_node->left != NULL)
-        new_left_node = CountConstants(curr_node->left);
+        new_left_node = CountConstants(curr_node->left, IsTreeChanged);
 
     if (curr_node->right != NULL)
-        new_right_node = CountConstants(curr_node->right);
+        new_right_node = CountConstants(curr_node->right, IsTreeChanged);
 
-    OperationArgumetsCount arguments_count_type = curr_node->value.op_type_value.arguments_count;
+    OperationArgumentsCount arguments_count_type = GET_OPERATION_ARGUMENTS_COUNT(curr_node);
 
-    if ((arguments_count_type == Binary && new_left_node == NULL || new_right_node == NULL) ||
+    if ((arguments_count_type == Binary && (new_left_node == NULL || new_right_node == NULL)) ||
         (arguments_count_type == Unary  && new_left_node == NULL && new_right_node == NULL))
         return NULL;
 
-    curr_node->type = NumberType; // TODO: define GET_OPERATION_FUNC_PTR(curr_node)
-    curr_node->value.num_type_value = curr_node->value.op_type_value.operation_func_ptr(new_left_node->value.num_type_value,
-                                                                                        new_right_node->value.num_type_value);
+    curr_node->type = NumberType;
+    GET_NODE_NUM_VALUE(curr_node) = GET_OPERATION_FUNC_PTR(curr_node)(GET_NODE_NUM_VALUE(new_left_node), GET_NODE_NUM_VALUE(new_right_node));
     
     curr_node->left = NULL;
     curr_node->right = NULL;
@@ -190,108 +198,33 @@ DiffNode_t *CountConstants(DiffNode_t *curr_node) {
     free(new_left_node);
     free(new_right_node);
     
-    IsTreeChanged = true;
+    *IsTreeChanged = true;
 
     return curr_node;
 }
 
-DiffNode_t *DeleteUselessElements(DiffNode_t *curr_node) {
+DiffNode_t *DeleteUselessElements(DiffNode_t *curr_node, bool *IsTreeChanged) {
 
     assert(curr_node);
 
     if (curr_node->type != OperationType)
         return curr_node;
 
-    if (curr_node->value.op_type_value.arguments_count == Unary)
+    if (GET_OPERATION_ARGUMENTS_COUNT(curr_node) == Unary)
         return curr_node;
 
     assert(curr_node->left);
     assert(curr_node->right);
 
-    Operations operation_type = curr_node->value.op_type_value.operation_type;
+    Operations operation_type = GET_OPERATION_TYPE(curr_node);
 
-    curr_node->left = DeleteUselessElements(curr_node->left);
-    curr_node->right = DeleteUselessElements(curr_node->right);
+    curr_node->left = DeleteUselessElements(curr_node->left, IsTreeChanged);
+    curr_node->right = DeleteUselessElements(curr_node->right, IsTreeChanged);
 
-// TODO: try to optimise node
-    if (curr_node->left->type == NumberType) {
-        if (CompareDoubles(curr_node->left->value.num_type_value, 0)) {
-            if (operation_type == AddictionOperation || operation_type == SubstractionOperation) {
-                DeleteNode(curr_node->left); 
-                
-                curr_node = CopyNode(curr_node->right);
-                //free(curr_node->right);
-
-                IsTreeChanged = true;
-                return curr_node;
-            }
-
-            if (operation_type == MultiplicationOperation) {
-                DeleteNode(curr_node->right);
-                DeleteNode(curr_node->left);
-
-                curr_node->type = NumberType;
-                curr_node->value.num_type_value = 0;
-                curr_node->left = NULL;
-                curr_node->right = NULL;
-
-                IsTreeChanged = true;
-                return curr_node;
-            }
-        } else if (CompareDoubles(curr_node->left->value.num_type_value, 1)) {
-            if (operation_type == MultiplicationOperation || operation_type == DivisionOperation) {
-                DeleteNode(curr_node->left);
-                
-                curr_node = CopyNode(curr_node->right);
-                //free(curr_node->right);
-
-                IsTreeChanged = true;
-                return curr_node;
-            }    
-        }
-    }
-    
-    if (curr_node->right->type == NumberType) {
-        if (CompareDoubles(curr_node->right->value.num_type_value, 0)) {
-            if (operation_type == AddictionOperation || operation_type == SubstractionOperation) {
-                DeleteNode(curr_node->right); 
-                
-                curr_node = CopyNode(curr_node->left);
-                //free(curr_node->left);
-
-                IsTreeChanged = true;
-                return curr_node;
-            }
-
-            if (operation_type == MultiplicationOperation) {
-                DeleteNode(curr_node->right);
-                DeleteNode(curr_node->left);
-
-                curr_node->type = NumberType;
-                curr_node->value.num_type_value = 0;
-                curr_node->left = NULL;
-                curr_node->right = NULL;
-
-                IsTreeChanged = true;
-                return curr_node;
-            }
-        } else if (CompareDoubles(curr_node->right->value.num_type_value, 1)) {
-            if (operation_type == MultiplicationOperation || operation_type == DivisionOperation) {
-                DeleteNode(curr_node->right);
-                
-                curr_node = CopyNode(curr_node->left);
-                //free(curr_node->left);
-
-                IsTreeChanged = true;
-                return curr_node;
-            }    
-        }
-    }
-
-    return curr_node;
+    return TryToOptimizeNode(curr_node, IsTreeChanged);
 }
 
-DiffNode_t *TryToOptimiseNode(DiffNode_t *curr_node, bool *IsTreeChanged) {
+DiffNode_t *TryToOptimizeNode(DiffNode_t *curr_node, bool *IsTreeChanged) {
 
     assert(curr_node);
     assert(IsTreeChanged);
@@ -299,41 +232,43 @@ DiffNode_t *TryToOptimiseNode(DiffNode_t *curr_node, bool *IsTreeChanged) {
     Operations operation_type = curr_node->value.op_type_value.operation_type;
 
     if (curr_node->left->type == NumberType) {
-        if (CompareDoubles(NodeNumValue(curr_node->left), 0)) {
+        if (CompareDoubles(GET_NODE_NUM_VALUE(curr_node->left), 0)) {
             if (operation_type == AddictionOperation || operation_type == SubstractionOperation)
-                return DeleteOneNeitralElement(curr_node, curr_node->left, curr_node->right, IsTreeChanged);
+                return DeleteOneNeutralElement(curr_node, curr_node->left, curr_node->right, IsTreeChanged);
 
             if (operation_type == MultiplicationOperation)
-                return DeleteBothNeitralElementsAndChangeValueToZero(curr_node, IsTreeChanged);
+                return DeleteBothNeutralElementsAndChangeValueToZero(curr_node, IsTreeChanged);
         
-        } else if (CompareDoubles(NodeNumValue(curr_node->left), 1)) 
+        } else if (CompareDoubles(GET_NODE_NUM_VALUE(curr_node->left), 1)) 
             if (operation_type == MultiplicationOperation || operation_type == DivisionOperation)
-                return DeleteOneNeitralElement(curr_node, curr_node->left, curr_node->right, IsTreeChanged);
+                return DeleteOneNeutralElement(curr_node, curr_node->left, curr_node->right, IsTreeChanged);
         
     }
 
     if (curr_node->right->type == NumberType) {
-        if (CompareDoubles(NodeNumValue(curr_node->right), 0)) {
+        if (CompareDoubles(GET_NODE_NUM_VALUE(curr_node->right), 0)) {
             if (operation_type == AddictionOperation || operation_type == SubstractionOperation)
-                return DeleteOneNeitralElement(curr_node, curr_node->right, curr_node->left, IsTreeChanged);
+                return DeleteOneNeutralElement(curr_node, curr_node->right, curr_node->left, IsTreeChanged);
 
             if (operation_type == MultiplicationOperation)
-                return DeleteBothNeitralElementsAndChangeValueToZero(curr_node, IsTreeChanged);
+                return DeleteBothNeutralElementsAndChangeValueToZero(curr_node, IsTreeChanged);
         
-        } else if (CompareDoubles(NodeNumValue(curr_node->right), 1)) 
-            if (operation_type == MultiplicationOperation || operation_type == DivisionOperation)
-                return DeleteOneNeitralElement(curr_node, curr_node->right, curr_node->left, IsTreeChanged);    
+        } else if (CompareDoubles(GET_NODE_NUM_VALUE(curr_node->right), 1)) 
+            if (operation_type == MultiplicationOperation || operation_type == DivisionOperation || operation_type == PowOperation)
+                return DeleteOneNeutralElement(curr_node, curr_node->right, curr_node->left, IsTreeChanged);    
     }
+
+    return curr_node;
 }
 
-DiffNode_t *DeleteOneNeitralElement(DiffNode_t *parent_node, DiffNode_t *first_neitral_elem_node, DiffNode_t *second_node, bool *IsTreeChanged) {
+DiffNode_t *DeleteOneNeutralElement(DiffNode_t *parent_node, DiffNode_t *first_Neutral_elem_node, DiffNode_t *second_node, bool *IsTreeChanged) {
 
     assert(parent_node);
-    assert(first_neitral_elem_node);
+    assert(first_Neutral_elem_node);
     assert(second_node);
     assert(IsTreeChanged);
 
-    DeleteNode(first_neitral_elem_node); 
+    DeleteNode(first_Neutral_elem_node); 
                 
     parent_node = CopyNode(second_node);
     free(second_node);
@@ -342,7 +277,7 @@ DiffNode_t *DeleteOneNeitralElement(DiffNode_t *parent_node, DiffNode_t *first_n
     return parent_node;
 }
 
-DiffNode_t *DeleteBothNeitralElementsAndChangeValueToZero(DiffNode_t *curr_node, bool *IsTreeChanged) {
+DiffNode_t *DeleteBothNeutralElementsAndChangeValueToZero(DiffNode_t *curr_node, bool *IsTreeChanged) {
 
     assert(curr_node);
     assert(IsTreeChanged);
@@ -351,7 +286,7 @@ DiffNode_t *DeleteBothNeitralElementsAndChangeValueToZero(DiffNode_t *curr_node,
     DeleteNode(curr_node->left);
 
     curr_node->type = NumberType;
-    curr_node->value.num_type_value = 0;
+    GET_NODE_NUM_VALUE(curr_node) = 0;
     curr_node->left = NULL;
     curr_node->right = NULL;
 
@@ -364,7 +299,7 @@ double RunAddictionOperation(double first_num, double second_num) {
     return first_num + second_num;
 }
 
-double RunMultuplicationOperation(double first_num, double second_num) {
+double RunMultiplicationOperation(double first_num, double second_num) {
     
     return first_num * second_num;
 }
@@ -379,6 +314,18 @@ double RunDIvisionOperation(double first_num, double second_num) {
 
 double RunSubstractionOperation(double first_num, double second_num) {
     return first_num - second_num;
+}
+
+double RunSinOperation(double first_num, double second_num) {
+    return sin(first_num);   
+}
+
+double RunCosOperation(double first_num, double second_num) {
+    return cos(first_num);   
+}
+
+double RunPowOperation(double first_num, double second_num) {
+    return pow(first_num, second_num);
 }
 
 void DeleteNode(DiffNode_t *node) {

@@ -1,1 +1,1 @@
-( * (x nil nil) ( + (x nil nil) (6 nil nil) ) )
+( / ( * ( cos ( * (x nil nil) ( + (x nil nil) (6 nil nil) ) ) nil ) ( pow (x nil nil) (5 nil nil) ) ) ( * ( - (x nil nil) (4 nil nil) ) ( - (5 nil nil) ( pow (x nil nil) (2 nil nil) ) ) ) )

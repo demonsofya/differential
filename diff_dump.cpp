@@ -5,6 +5,9 @@
 #include "diff_dump.h"
 #include "diff_struct.h"
 
+#define DEFINE_DSL
+#include "dsl.h"
+
 //=============================================================================
 
 FILE *LOGFILE = OpenLogFile();
@@ -51,7 +54,7 @@ FILE* OpenLogFile() {
 void CloseLogFile() {
 
     fclose(SEREGA);
-    printf("Log file closed succesfully\n");
+    printf("Log file closed successfully\n");
 }
 
 //=============================================================================
@@ -115,11 +118,6 @@ void DiffTreeDumpPrintErrors(DiffTree_t *tree, const char *file_name, const char
 
     if (error & DiffNodePtrError)
         fprintf(SEREGA, "ERROR: error with tree node\n\n");
-
-    if (variables_count < 0)
-        fprintf(SEREGA, "ERROR: variables array size less then zero. Size is %d.\n\n", variables_count);
-    else
-        fprintf(SEREGA, "Variables array size is %d.\n\n", variables_count);
 
 
     fprintf(SEREGA, "</pre>\n");
@@ -204,8 +202,26 @@ int DrawDotNode(const DiffNode_t *node, FILE *dot_file_ptr, int rank_num, int no
 
     switch (node->type) {
         case OperationType:
-            fprintf(dot_file_ptr, "%s [label = \"{ type = OP [%d] | value = %s [%d] | { <left> left | <right> right } }\", rank = %d]\n",
+            switch (GET_OPERATION_ARGUMENTS_COUNT(node)) {
+            
+            case Binary:
+                fprintf(dot_file_ptr, "%s [label = \"{ type = OP [%d] | value = %s [%d] | { <left> left | <right> right } }\", rank = %d]\n",
                                 curr_node_name, node->type,  node->value.op_type_value.operation_name, node->value.op_type_value.operation_type, rank_num);    
+            
+                break;
+
+            case Unary:
+                fprintf(dot_file_ptr, "%s [label = \"{ type = OP [%d] | value = %s [%d] | { <left> left | 0 } }\", rank = %d]\n",
+                                curr_node_name, node->type,  node->value.op_type_value.operation_name, node->value.op_type_value.operation_type, rank_num); 
+                break;
+
+            default:
+                fprintf(dot_file_ptr, "%s [label = \"{ type = OP [?] | value = [?]] | { ? | ? } }\", rank = %d]\n");
+                
+                free(curr_node_name);
+                return curr_node_num;
+            }
+
             break;
 
         case VariableType:
