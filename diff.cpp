@@ -29,6 +29,8 @@ DiffTree_t *CreateDifferentialTree(DiffTree_t *tree) {
     DiffTree_t *diff_tree = (DiffTree_t *) calloc(1, sizeof(DiffTree_t));
     diff_tree->root = GetNodeDifferential(tree->root);
 
+    SetNodeParent(tree->root, NULL);
+
     return diff_tree;
 }
 
@@ -60,7 +62,7 @@ DiffNode_t *CreateNewOperationNode(DiffTypes type, DiffNode_t *left, DiffNode_t 
     return new_node;
 }
 
-DiffNode_t *CreateNewVariableNode(DiffTypes type, DiffNode_t *left, DiffNode_t *right, DiffVariable_t value) {
+DiffNode_t *CreateNewVariableNode(DiffTypes type, DiffNode_t *left, DiffNode_t *right, DiffVariable_t *value) {
     
     DiffNode_t *new_node = (DiffNode_t *) calloc(1, sizeof(DiffNode_t));
     value_t new_value = {};
@@ -95,8 +97,19 @@ DiffNode_t *GetNodeDifferential(DiffNode_t *node) {
 
         case OperationType: {
             DiffNode_t *new_node =  DifferentialOperationNode(node);
+            
+            PrintTex("Нетрудно заметить, что");
             PRINT_TREE_BEFORE_DIFFERENTIATION_IN_TEX(node);
             PRINT_TREE_AFTER_DIFFERENTIATION_IN_TEX(new_node);
+
+            PrintTex("Теперь упростим данное выражение");
+            new_node = SimplifyDiffTree(new_node);
+
+            PRINT_TREE_BEFORE_DIFFERENTIATION_IN_TEX(node);
+            PRINT_TREE_AFTER_DIFFERENTIATION_IN_TEX(new_node);
+            //CountConstants(new_node, &IsTreeChanged);
+
+            //TryToOptimizeNode(tree)
 
             return new_node;
         }
@@ -134,6 +147,27 @@ DiffNode_t *DifferentialOperationNode(DiffNode_t *node) {
         case PowOperation:
             return MUL_(MUL_(CreateNumNode(GET_NODE_NUM_VALUE(node->right)), POW_(cL, CreateNumNode(GET_NODE_NUM_VALUE(node->right) - 1))), dL);
 
+        case CosHyperbolicOperation:
+            return MUL_(SHIN_(cL, NULL), dL);
+
+        case SinHyperbolicOperation:
+            return MUL_(CHOS_(cL, NULL), dL);
+
+        case TanOperation:
+            return MUL_(DIV_(CreateNumNode(1), POW_(COS_(cL, NULL), CreateNumNode(2))), dL);
+
+        case TanHyperbolicOperation:
+            return MUL_(DIV_(CreateNumNode(1), POW_(CHOS_(cL, NULL), CreateNumNode(2))), dL);
+
+        case ArcSinOperation:
+            return MUL_(DIV_(CreateNumNode(1), POW_(SUB_(CreateNumNode(1), POW_(cL, CreateNumNode(2))), CreateNumNode(0.5))), dL);
+
+        case ArcCosOperation:
+            return MUL_(DIV_(CreateNumNode(-1), POW_(SUB_(CreateNumNode(1), POW_(cL, CreateNumNode(2))), CreateNumNode(0.5))), dL);
+
+        case ArcTanOperation:
+            return MUL_(DIV_(CreateNumNode(1), ADD_(CreateNumNode(1), POW_(cL, CreateNumNode(2)))), dL);
+
         default:
             return NULL;
     }
@@ -144,24 +178,24 @@ DiffNode_t *DifferentialOperationNode(DiffNode_t *node) {
 #define UNDEF_DSL
 #include "dsl.h"
 
-DiffTree_t *SimplifyDiffTree(DiffTree_t *tree) {
+DiffNode_t *SimplifyDiffTree(DiffNode_t *node) {
 
-    assert(tree);
+    assert(node);
     
     bool IsTreeChanged = true;
 
     while (IsTreeChanged) {
 
         IsTreeChanged = false;
-        CountConstants(tree->root, &IsTreeChanged);
+        CountConstants(node, &IsTreeChanged);
         
-        DiffTreeDump(tree, __FILE__, __FUNCTION__, __LINE__,
-                    "DUMP AFTER COUNTING CONSTANTS TREE", NoDiffError);
+        //DiffTreeDump(tree, __FILE__, __FUNCTION__, __LINE__,
+        //            "DUMP AFTER COUNTING CONSTANTS TREE", NoDiffError);
 
-        tree->root = DeleteUselessElements(tree->root, &IsTreeChanged);
+        node = DeleteUselessElements(node, &IsTreeChanged);
     }
 
-    return tree;
+    return node;
 }
 
 DiffNode_t *CountConstants(DiffNode_t *curr_node, bool *IsTreeChanged) {
@@ -294,6 +328,21 @@ DiffNode_t *DeleteBothNeutralElementsAndChangeValueToZero(DiffNode_t *curr_node,
     return curr_node; 
 }
 
+double RunArcSinOperation(double first_num, double second_num) {
+
+    return asin(first_num);
+}
+
+double RunArcCosOperation(double first_num, double second_num) {
+
+    return acos(first_num);
+}
+
+double RunArcTanOperation(double first_num, double second_num) {
+
+    return atan(first_num);
+}
+
 double RunAddictionOperation(double first_num, double second_num) {
    
     return first_num + second_num;
@@ -328,6 +377,23 @@ double RunPowOperation(double first_num, double second_num) {
     return pow(first_num, second_num);
 }
 
+double RunSinHyperbolicOperation(double first_num, double second_num) {
+    return sinh(first_num);
+}
+
+double RunCosHyperbolicOperation(double first_num, double second_num) {
+    return cosh(first_num);
+}
+
+double RunTanOperation(double first_num, double second_num) {
+    return tan(first_num);
+}
+
+double RunTanHyperbolicOperation(double first_num, double second_num) {
+    return tanh(first_num);
+}
+
+
 void DeleteNode(DiffNode_t *node) {
 
     assert(node);
@@ -339,4 +405,58 @@ void DeleteNode(DiffNode_t *node) {
         DeleteNode(node->right);
 
     free(node);
+}
+
+//=============================================================
+
+double CountNodeValue(DiffNode_t* node) {
+    
+    if (node == NULL)
+        return 0;
+
+    switch(node->type) {
+        case NumberType:
+            return GET_NODE_NUM_VALUE(node);
+
+        case VariableType:
+            return GET_VARIABLE_VALUE(node);
+
+        case OperationType:
+            return GET_OPERATION_FUNC_PTR(node)(CountNodeValue(node->left), CountNodeValue(node->right));
+
+        default:
+            return 0;
+    }
+}
+
+void FillVariableValue(const char *variable_name, double variable_value) {
+
+    assert(variable_name);
+
+    int variable_hash = CountStringHashDJB2(variable_name);
+
+    for (int i = 0; i < variables_count; i++)
+        if (variable_hash == variables_array[i].variable_hash)
+            if (strcmp(variable_name, variables_array[i].variable_name) == 0) {
+                
+                variables_array[i].variable_value = variable_value;
+                return;
+            }
+
+    printf("Variable didn't find\n\n");
+    return;
+}
+
+
+DiffNode_t *SetNodeParent(DiffNode_t *node, DiffNode_t *parent) {
+
+    if (node == NULL)
+        return NULL;
+
+    node->parent = parent;
+
+    SetNodeParent(node->left, node);
+    SetNodeParent(node->right, node);
+
+    return node;
 }

@@ -30,6 +30,12 @@
 #define POW_(node_1, node_2) \
     CreateNewOperationNode(OperationType, node_1, node_2, OPERATIONS_ARRAY[PowOperation]) 
 
+#define SHIN_(node_1, node_2) \
+    CreateNewOperationNode(OperationType, node_1, node_2, OPERATIONS_ARRAY[SinHyperbolicOperation])
+
+#define CHOS_(node_1, node_2) \
+    CreateNewOperationNode(OperationType, node_1, node_2, OPERATIONS_ARRAY[CosHyperbolicOperation])
+
 #define CreateNumNode(value) \
     CreateNewNumNode(NumberType, NULL, NULL, value)
 
@@ -37,14 +43,15 @@
 #define GET_NODE_NUM_VALUE(node) node->value.num_type_value
 
 #define GET_OPERATION_FUNC_PTR(node) node->value.op_type_value.operation_func_ptr
-
 #define GET_OPERATION_TYPE(node) node->value.op_type_value.operation_type
-
 #define GET_OPERATION_ARGUMENTS_COUNT(node) node->value.op_type_value.arguments_count
-
 #define GET_OPERATION_VALUE(node) node->value.op_type_value
+#define GET_OPERATION_TEX_NAME(node) node->value.op_type_value.latex_operation_name
+#define GET_OPERATION_NAME(node) node->value.op_type_value.operation_name
 
-#define GET_VARIABLE_NAME(node) node->value.variable_type_value.variable_name
+#define GET_VARIABLE_NAME(node) node->value.variable_type_value->variable_name
+#define GET_VARIABLE_VALUE(node) node->value.variable_type_value->variable_value
+#define GET_VARIABLE_HASH(node) node->value.variable_type_value->variable_hash
 
 #endif // DSL_H_INCLDUED
 #endif // DEFINE_DSL

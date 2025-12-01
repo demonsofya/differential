@@ -9,14 +9,14 @@ DiffNode_t *CopyNode(DiffNode_t *node);
 
 DiffNode_t *CreateNewNumNode(DiffTypes type, DiffNode_t *left, DiffNode_t *right, double value);
 DiffNode_t *CreateNewOperationNode(DiffTypes type, DiffNode_t *left, DiffNode_t *right, Operation_t value);
-DiffNode_t *CreateNewVariableNode(DiffTypes type, DiffNode_t *left, DiffNode_t *right, DiffVariable_t value);
+DiffNode_t *CreateNewVariableNode(DiffTypes type, DiffNode_t *left, DiffNode_t *right, DiffVariable_t *value);
 
 DiffTree_t *CreateDifferentialTree(DiffTree_t *tree);
 DiffNode_t *GetNodeDifferential(DiffNode_t *node);
 
 DiffNode_t *DifferentialOperationNode(DiffNode_t *node);
 
-DiffTree_t *SimplifyDiffTree(DiffTree_t *tree);
+DiffNode_t *SimplifyDiffTree(DiffNode_t *node);
 
 DiffNode_t *CountConstants(DiffNode_t *curr_node, bool *IsTreeChanged);
 
@@ -27,5 +27,11 @@ DiffNode_t *DeleteOneNeutralElement(DiffNode_t *parent_node, DiffNode_t *first_N
 DiffNode_t *DeleteBothNeutralElementsAndChangeValueToZero(DiffNode_t *curr_node, bool *IsTreeChanged);
 
 void DeleteNode(DiffNode_t *node);
+
+double CountNodeValue(DiffNode_t* node);
+
+void FillVariableValue(const char *variable_name, double variable_value);
+
+DiffNode_t *SetNodeParent(DiffNode_t *node, DiffNode_t *parent);
 
 #endif // DIFF_H_INCLUDED

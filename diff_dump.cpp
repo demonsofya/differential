@@ -225,8 +225,9 @@ int DrawDotNode(const DiffNode_t *node, FILE *dot_file_ptr, int rank_num, int no
             break;
 
         case VariableType:
-            fprintf(dot_file_ptr, "%s [label = \"{ type = VAR [%d] | value = %s [%d] | { 0 | 0 } }\", rank = %d]\n",
-                                curr_node_name,  node->type, node->value.variable_type_value.variable_name, node->value.variable_type_value.variable_num, rank_num); 
+            fprintf(dot_file_ptr, "%s [label = \"{ type = VAR [%d] | value = %s  = %.0lf [%d] | { 0 | 0 } }\", rank = %d]\n",
+                                curr_node_name,  node->type, node->value.variable_type_value->variable_name, node->value.variable_type_value->variable_value,
+                                node->value.variable_type_value->variable_num, rank_num); 
             break;
 
         case NumberType:
