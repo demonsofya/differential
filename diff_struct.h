@@ -3,7 +3,7 @@
 
 struct DiffVariable_t {
     const char *variable_name;
-    int variable_num;
+    unsigned int variable_num;
     int variable_hash;
     double variable_value;
 };
@@ -125,7 +125,7 @@ bool FillTypeAndValue(char **curr_symbol, DiffNode_t *curr_node);
 const Operation_t *CheckIfDataIsOperationAndReturnIt(char *data_string, int data_hash);
 DiffVariable_t *GetVariable(char *data_string, int data_hash);
 
-bool GetSubstractionOrAddictionAndFillNumber(char **curr_symbol, DiffNode_t *curr_node, size_t data_len);
+bool GetAndFillNumber(char **curr_symbol, DiffNode_t *curr_node, size_t data_len);
 bool FillOperation(const Operation_t *curr_operation, char **curr_symbol, DiffNode_t *curr_node, size_t data_len);
 char *GetNextWord(char **curr_symbol, size_t data_len);
 

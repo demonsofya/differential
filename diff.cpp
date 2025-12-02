@@ -8,6 +8,7 @@
 #include "diff.h"
 #include "lib/math/mathematics.h"
 #include "diff_tex.h"
+#include "random_frases.h"
 
 //#include "TXlib.h"
 
@@ -29,7 +30,8 @@ DiffTree_t *CreateDifferentialTree(DiffTree_t *tree) {
     DiffTree_t *diff_tree = (DiffTree_t *) calloc(1, sizeof(DiffTree_t));
     diff_tree->root = GetNodeDifferential(tree->root);
 
-    SetNodeParent(tree->root, NULL);
+    SetNodeParent(diff_tree->root, NULL);
+    //SetNodeParent(tree->root, NULL);
 
     return diff_tree;
 }
@@ -73,11 +75,13 @@ DiffNode_t *CreateNewVariableNode(DiffTypes type, DiffNode_t *left, DiffNode_t *
 }
 
 DiffNode_t *CopyNode(DiffNode_t *node) {
+
+    assert(node);
     
     return CreateNewNode(node->type, node->left, node->right, node->value);
 }
 
-DiffNode_t *GetNodeDifferential(DiffNode_t *node) {
+DiffNode_t *GetNodeDifferential(const DiffNode_t *node) {
 
     assert(node);
     
@@ -85,28 +89,38 @@ DiffNode_t *GetNodeDifferential(DiffNode_t *node) {
     
     switch (node->type) {
         case NumberType:
-            *diff_node = {NumberType, NULL, NULL, };
+            diff_node = CreateNumNode(0);
+            //*diff_node = {NumberType, NULL, NULL, };
             return diff_node;
 
         case VariableType: {
-            value_t new_value = {};
-            new_value.num_type_value = 1;
-            *diff_node = {NumberType, NULL, NULL, new_value};
+            diff_node = CreateNumNode(1);
             return diff_node;
         }
 
         case OperationType: {
+
+ON_DEBUG(DifTreeDumpCreateGraphFile(node));
+
             DiffNode_t *new_node =  DifferentialOperationNode(node);
+            assert(new_node);
+
+ON_DEBUG(DifTreeDumpCreateGraphFile(node));
+ON_DEBUG(DifTreeDumpCreateGraphFile(new_node));
+ON_DEBUG(fprintf(stderr, "Phrases size %ld simplify phrases size %ld\n", PHRASES_SIZE, SIMPLIFY_PHRASES_SIZE));
             
-            PrintTex("Нетрудно заметить, что");
+            PrintTex(PHRASES[rand() % PHRASES_SIZE]);
             PRINT_TREE_BEFORE_DIFFERENTIATION_IN_TEX(node);
             PRINT_TREE_AFTER_DIFFERENTIATION_IN_TEX(new_node);
 
-            PrintTex("Теперь упростим данное выражение");
+            PrintTex(SIMPLIFY_PHRASES[rand() % SIMPLIFY_PHRASES_SIZE]);
             new_node = SimplifyDiffTree(new_node);
 
             PRINT_TREE_BEFORE_DIFFERENTIATION_IN_TEX(node);
             PRINT_TREE_AFTER_DIFFERENTIATION_IN_TEX(new_node);
+
+ON_DEBUG(DifTreeDumpCreateGraphFile(new_node));
+ON_DEBUG(DifTreeDumpCreateGraphFile(node));
             //CountConstants(new_node, &IsTreeChanged);
 
             //TryToOptimizeNode(tree)
@@ -121,9 +135,11 @@ DiffNode_t *GetNodeDifferential(DiffNode_t *node) {
     return NULL;
 }
 
-DiffNode_t *DifferentialOperationNode(DiffNode_t *node) {
+DiffNode_t *DifferentialOperationNode(const DiffNode_t *node) {
 
     assert(node);
+
+//ON_DEBUG(DifTreeDumpCreateGraphFile(node));
 
     switch (GET_OPERATION_TYPE(node)) {
         case AddictionOperation:
@@ -201,6 +217,7 @@ DiffNode_t *SimplifyDiffTree(DiffNode_t *node) {
 DiffNode_t *CountConstants(DiffNode_t *curr_node, bool *IsTreeChanged) {
 
     assert(curr_node);
+    assert(IsTreeChanged);
 
     DiffNode_t *new_left_node = NULL;
     DiffNode_t *new_right_node = NULL;
@@ -240,6 +257,7 @@ DiffNode_t *CountConstants(DiffNode_t *curr_node, bool *IsTreeChanged) {
 DiffNode_t *DeleteUselessElements(DiffNode_t *curr_node, bool *IsTreeChanged) {
 
     assert(curr_node);
+    assert(IsTreeChanged);
 
     if (curr_node->type != OperationType)
         return curr_node;
@@ -250,7 +268,7 @@ DiffNode_t *DeleteUselessElements(DiffNode_t *curr_node, bool *IsTreeChanged) {
     assert(curr_node->left);
     assert(curr_node->right);
 
-    Operations operation_type = GET_OPERATION_TYPE(curr_node);
+    //Operations operation_type = GET_OPERATION_TYPE(curr_node);
 
     curr_node->left = DeleteUselessElements(curr_node->left, IsTreeChanged);
     curr_node->right = DeleteUselessElements(curr_node->right, IsTreeChanged);
@@ -263,33 +281,40 @@ DiffNode_t *TryToOptimizeNode(DiffNode_t *curr_node, bool *IsTreeChanged) {
     assert(curr_node);
     assert(IsTreeChanged);
 
+    if (curr_node->type != OperationType)
+        return curr_node;
+
     Operations operation_type = curr_node->value.op_type_value.operation_type;
 
-    if (curr_node->left->type == NumberType) {
-        if (CompareDoubles(GET_NODE_NUM_VALUE(curr_node->left), 0)) {
-            if (operation_type == AddictionOperation || operation_type == SubstractionOperation)
-                return DeleteOneNeutralElement(curr_node, curr_node->left, curr_node->right, IsTreeChanged);
+    if (curr_node->left != NULL) {
+        if (curr_node->left->type == NumberType) {
+            if (CompareDoubles(GET_NODE_NUM_VALUE(curr_node->left), 0)) {
+                if (operation_type == AddictionOperation || operation_type == SubstractionOperation)
+                    return DeleteOneNeutralElement(curr_node, curr_node->left, curr_node->right, IsTreeChanged);
 
-            if (operation_type == MultiplicationOperation)
-                return DeleteBothNeutralElementsAndChangeValueToZero(curr_node, IsTreeChanged);
-        
-        } else if (CompareDoubles(GET_NODE_NUM_VALUE(curr_node->left), 1)) 
-            if (operation_type == MultiplicationOperation || operation_type == DivisionOperation)
-                return DeleteOneNeutralElement(curr_node, curr_node->left, curr_node->right, IsTreeChanged);
-        
+                if (operation_type == MultiplicationOperation)
+                    return DeleteBothNeutralElementsAndChangeValueToZero(curr_node, IsTreeChanged);
+            
+            } else if (CompareDoubles(GET_NODE_NUM_VALUE(curr_node->left), 1)) 
+                if (operation_type == MultiplicationOperation || operation_type == DivisionOperation)
+                    return DeleteOneNeutralElement(curr_node, curr_node->left, curr_node->right, IsTreeChanged);
+            
+        }
     }
 
-    if (curr_node->right->type == NumberType) {
-        if (CompareDoubles(GET_NODE_NUM_VALUE(curr_node->right), 0)) {
-            if (operation_type == AddictionOperation || operation_type == SubstractionOperation)
-                return DeleteOneNeutralElement(curr_node, curr_node->right, curr_node->left, IsTreeChanged);
+    if (curr_node->right != NULL) {
+        if (curr_node->right->type == NumberType) {
+            if (CompareDoubles(GET_NODE_NUM_VALUE(curr_node->right), 0)) {
+                if (operation_type == AddictionOperation || operation_type == SubstractionOperation)
+                    return DeleteOneNeutralElement(curr_node, curr_node->right, curr_node->left, IsTreeChanged);
 
-            if (operation_type == MultiplicationOperation)
-                return DeleteBothNeutralElementsAndChangeValueToZero(curr_node, IsTreeChanged);
-        
-        } else if (CompareDoubles(GET_NODE_NUM_VALUE(curr_node->right), 1)) 
-            if (operation_type == MultiplicationOperation || operation_type == DivisionOperation || operation_type == PowOperation)
-                return DeleteOneNeutralElement(curr_node, curr_node->right, curr_node->left, IsTreeChanged);    
+                if (operation_type == MultiplicationOperation)
+                    return DeleteBothNeutralElementsAndChangeValueToZero(curr_node, IsTreeChanged);
+            
+            } else if (CompareDoubles(GET_NODE_NUM_VALUE(curr_node->right), 1)) 
+                if (operation_type == MultiplicationOperation || operation_type == DivisionOperation || operation_type == PowOperation)
+                    return DeleteOneNeutralElement(curr_node, curr_node->right, curr_node->left, IsTreeChanged);    
+        }
     }
 
     return curr_node;
@@ -355,8 +380,7 @@ double RunMultiplicationOperation(double first_num, double second_num) {
 
 double RunDIvisionOperation(double first_num, double second_num) {
 
-    if (second_num == NAN)
-        return 0;
+    assert(second_num);
 
     return first_num / second_num;
 }
@@ -414,6 +438,8 @@ double CountNodeValue(DiffNode_t* node) {
     if (node == NULL)
         return 0;
 
+ON_DEBUG(DifTreeDumpCreateGraphFile(node));
+
     switch(node->type) {
         case NumberType:
             return GET_NODE_NUM_VALUE(node);
@@ -435,7 +461,7 @@ void FillVariableValue(const char *variable_name, double variable_value) {
 
     int variable_hash = CountStringHashDJB2(variable_name);
 
-    for (int i = 0; i < variables_count; i++)
+    for (unsigned int i = 0; i < variables_count; i++)
         if (variable_hash == variables_array[i].variable_hash)
             if (strcmp(variable_name, variables_array[i].variable_name) == 0) {
                 

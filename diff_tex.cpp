@@ -25,6 +25,7 @@ FILE *OpenTexFile() {
 void CloseTexFile() {
 
     PrintTexEnd();
+    assert(TEX_FILE_PTR);
     fclose(TEX_FILE_PTR);
 
     system("pdfLaTex " DEFAULT_TEX_FILE_NAME);
@@ -33,6 +34,8 @@ void CloseTexFile() {
 }
 
 void PrintTextHeader(FILE *file_ptr) {
+
+    assert(file_ptr);
     
     fprintf(file_ptr, 
             "\\documentclass[a4paper,12pt]{article}\n"
@@ -82,6 +85,8 @@ void PrintDiffTreeGraphInTexFile(DiffTree_t *tree, const char *image_title_strin
 
     const char *image_plot_name = CreateDiffTreeImageInPlot(tree, image_title_string);
 
+    assert(image_plot_name);
+
     fprintf(TEX_FILE_PTR, 
             "\\begin{figure}[h]\n\\centering\n\\includegraphics[width=0.8\\linewidth]{%s}\n"
             "\\caption{Чет там gnuplot накалякал}\\label{fig:mpr}\\end{figure}", 
@@ -98,9 +103,13 @@ void PrintTex(const char *message) {
 const char *CreateDiffTreeImageInPlot(DiffTree_t *tree, const char *title_string) {
 
     assert(tree);
+    assert(title_string);
 
     const char *image_plot_name = GetImageName();
     FILE *plot_file_ptr = fopen("diff_plot_file.plt", "w");
+
+    assert(image_plot_name);
+    assert(plot_file_ptr);
 
     fprintf(plot_file_ptr, "reset\nset terminal png size 800, 600\nset output \"%s\"\nset xlabel \"X\"\nset ylabel \"Y\"\nset title \"%s\" font \"Helvetica Bold, 20\"\nplot ",
                             image_plot_name, title_string);
@@ -130,6 +139,7 @@ char *GetImageName() {
 void PrintDiffNodeInPlot(DiffNode_t *node, FILE *plot_file_ptr) {
     
     assert(node);
+    assert(plot_file_ptr);
 
     if (node->type == NumberType) {
         fprintf(plot_file_ptr, "%.0lf", GET_NODE_NUM_VALUE(node));
@@ -186,7 +196,7 @@ void PrintDiffNodeInPlot(DiffNode_t *node, FILE *plot_file_ptr) {
     }
 }
 
-void PrintDiffNodeInTex(DiffNode_t *node) {
+void PrintDiffNodeInTex(const DiffNode_t *node) {
     
     assert(node);
 
@@ -314,7 +324,7 @@ void PrintDiffNodeInTex(DiffNode_t *node) {
     return;
 }
 
-bool IfBracketNeed(DiffNode_t *parent_node, DiffNode_t *node) {
+bool IfBracketNeed(const DiffNode_t *parent_node, const DiffNode_t *node) {
 
     assert(node);
 

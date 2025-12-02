@@ -12,9 +12,9 @@ DiffNode_t *CreateNewOperationNode(DiffTypes type, DiffNode_t *left, DiffNode_t 
 DiffNode_t *CreateNewVariableNode(DiffTypes type, DiffNode_t *left, DiffNode_t *right, DiffVariable_t *value);
 
 DiffTree_t *CreateDifferentialTree(DiffTree_t *tree);
-DiffNode_t *GetNodeDifferential(DiffNode_t *node);
+DiffNode_t *GetNodeDifferential(const DiffNode_t *node);
 
-DiffNode_t *DifferentialOperationNode(DiffNode_t *node);
+DiffNode_t *DifferentialOperationNode(const DiffNode_t *node);
 
 DiffNode_t *SimplifyDiffTree(DiffNode_t *node);
 

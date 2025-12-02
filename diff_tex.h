@@ -22,11 +22,11 @@ void PrintTextHeader(FILE *file_ptr);
 void PrintTexEnd();
 
 void PrintDiffTreeInTex(DiffTree_t *tree, const char *message);
-void PrintDiffNodeInTex(DiffNode_t *node);
+void PrintDiffNodeInTex(const DiffNode_t *node);
 
 void PrintTex(const char *message);
 
-bool IfBracketNeed(DiffNode_t *parent_node, DiffNode_t *node);
+bool IfBracketNeed(const DiffNode_t *parent_node, const DiffNode_t *node);
 
 void PrintDiffTreeGraphInTexFile(DiffTree_t *tree, const char *image_title_string);
 const char *CreateDiffTreeImageInPlot(DiffTree_t *tree, const char *title_string);

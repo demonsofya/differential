@@ -53,6 +53,7 @@ FILE* OpenLogFile() {
 
 void CloseLogFile() {
 
+    assert(SEREGA);
     fclose(SEREGA);
     printf("Log file closed successfully\n");
 }
@@ -125,7 +126,7 @@ void DiffTreeDumpPrintErrors(DiffTree_t *tree, const char *file_name, const char
 
 //-----------------------------------------------------------------------------
 
-void DifTreeDumpCreateGraphFile(DiffNode_t *root) {
+void DifTreeDumpCreateGraphFile(const DiffNode_t *root) {
 
     if (root == NULL)
         return;
@@ -205,18 +206,18 @@ int DrawDotNode(const DiffNode_t *node, FILE *dot_file_ptr, int rank_num, int no
             switch (GET_OPERATION_ARGUMENTS_COUNT(node)) {
             
             case Binary:
-                fprintf(dot_file_ptr, "%s [label = \"{ type = OP [%d] | value = %s [%d] | { <left> left | <right> right } }\", rank = %d]\n",
-                                curr_node_name, node->type,  node->value.op_type_value.operation_name, node->value.op_type_value.operation_type, rank_num);    
+                fprintf(dot_file_ptr, "%s [label = \"{ [%p] | type = OP [%d] | value = %s [%d] | { <left> left | <right> right } }\", rank = %d]\n",
+                                curr_node_name, node, node->type,  node->value.op_type_value.operation_name, node->value.op_type_value.operation_type, rank_num);    
             
                 break;
 
             case Unary:
-                fprintf(dot_file_ptr, "%s [label = \"{ type = OP [%d] | value = %s [%d] | { <left> left | 0 } }\", rank = %d]\n",
-                                curr_node_name, node->type,  node->value.op_type_value.operation_name, node->value.op_type_value.operation_type, rank_num); 
+                fprintf(dot_file_ptr, "%s [label = \"{ [%p] |type = OP [%d] | value = %s [%d] | { <left> left | 0 } }\", rank = %d]\n",
+                                curr_node_name, node, node->type,  node->value.op_type_value.operation_name, node->value.op_type_value.operation_type, rank_num); 
                 break;
 
             default:
-                fprintf(dot_file_ptr, "%s [label = \"{ type = OP [?] | value = [?]] | { ? | ? } }\", rank = %d]\n");
+                fprintf(dot_file_ptr, "%s [label = \"{ [%p] |type = OP [?] | value = [?]] | { ? | ? } }\", rank = %d]\n", curr_node_name, node, rank_num);
                 
                 free(curr_node_name);
                 return curr_node_num;
@@ -225,19 +226,19 @@ int DrawDotNode(const DiffNode_t *node, FILE *dot_file_ptr, int rank_num, int no
             break;
 
         case VariableType:
-            fprintf(dot_file_ptr, "%s [label = \"{ type = VAR [%d] | value = %s  = %.0lf [%d] | { 0 | 0 } }\", rank = %d]\n",
-                                curr_node_name,  node->type, node->value.variable_type_value->variable_name, node->value.variable_type_value->variable_value,
+            fprintf(dot_file_ptr, "%s [label = \"{ [%p] |type = VAR [%d] | value = %s  = %.0lf [%d] | { 0 | 0 } }\", rank = %d]\n",
+                                curr_node_name, node, node->type, node->value.variable_type_value->variable_name, node->value.variable_type_value->variable_value,
                                 node->value.variable_type_value->variable_num, rank_num); 
             break;
 
         case NumberType:
-            fprintf(dot_file_ptr, "%s [label = \"{ type = NUM [%d] | value = %.0lf | { 0 | 0 } }\", rank = %d]\n",
-                                curr_node_name, node->type, node->value.num_type_value, rank_num);
+            fprintf(dot_file_ptr, "%s [label = \"{ [%p] |type = NUM [%d] | value = %.0lf | { 0 | 0 } }\", rank = %d]\n",
+                                curr_node_name, node, node->type, node->value.num_type_value, rank_num);
             break;
 
         default:
-            fprintf(stderr, "%s [label = \"{ type = ? [%d] | value = %.0lf | { 0 | 0 } }\", rank = %d]\n",
-                            curr_node_name, node->type, node->value.num_type_value, rank_num);
+            fprintf(stderr, "%s [label = \"{ [%p] |type = ? [%d] | value = %.0lf | { 0 | 0 } }\", rank = %d]\n",
+                            curr_node_name, node, node->type, node->value.num_type_value, rank_num);
             free(curr_node_name);
             return curr_node_num;
     }

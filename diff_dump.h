@@ -109,7 +109,7 @@ void DiffTreeDump(DiffTree_t *tree, const char *file_name, const char *function_
 void DiffTreeDumpPrintErrors(DiffTree_t *tree, const char *file_name, const char *function_name,
                          int line_number, const char *calling_reason_string, int curr_error);
 
-void DifTreeDumpCreateGraphFile(DiffNode_t *root);
+void DifTreeDumpCreateGraphFile(const DiffNode_t *root);
 char *CreateDotFileName(const char *file_type);
 
 void PrintDotFileHeader(FILE *dot_file_ptr, char *DotFilePngName);
