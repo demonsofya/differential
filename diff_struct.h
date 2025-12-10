@@ -3,7 +3,7 @@
 
 struct DiffVariable_t {
     const char *variable_name;
-    int variable_num;
+    unsigned int variable_num;
     int variable_hash;
     double variable_value;
 };
@@ -39,7 +39,8 @@ enum Operations {
     TanHyperbolicOperation,
     ArcSinOperation,
     ArcCosOperation,
-    ArcTanOperation
+    ArcTanOperation,
+    NaturalLogarithmOperation, 
 };
 
 enum OperationArgumentsCount {
@@ -89,26 +90,28 @@ double RunTanHyperbolicOperation(double first_num, double second_num);
 double RunArcSinOperation(double first_num, double second_num);
 double RunArcCosOperation(double first_num, double second_num);
 double RunArcTanOperation(double first_num, double second_num);
+double RunNaturalLogarithmOperation(double first_num, double second_num);
 
 int CountStringHashDJB2(const char *curr_string);
 
 bool CheckIfOperationsArrayCorrect();
 
 Operation_t const OPERATIONS_ARRAY[] = {
-{ AddictionOperation,     "+",      CountStringHashDJB2("+"),   RunAddictionOperation      , Binary , "+"       },
-{ SubstractionOperation,  "-",      CountStringHashDJB2("-"),   RunSubstractionOperation   , Binary , "-"       },
-{ MultiplicationOperation,"*",      CountStringHashDJB2("*"),   RunMultiplicationOperation , Binary , "\\cdot"  },
-{ DivisionOperation,      "/",      CountStringHashDJB2("/"),   RunDIvisionOperation       , Binary , "\\frac"  }, 
-{ SinOperation,           "sin",    CountStringHashDJB2("sin"), RunSinOperation            , Unary  , "\\sin"   },
-{ CosOperation,           "cos",    CountStringHashDJB2("cos"), RunCosOperation            , Unary  , "\\cos"   },
-{ PowOperation,           "pow",    CountStringHashDJB2("pow"), RunPowOperation            , Binary , "^"       },
-{ SinHyperbolicOperation, "sh",     CountStringHashDJB2("sh"),  RunSinHyperbolicOperation  , Unary  , "\\sinh"  },
-{ CosHyperbolicOperation, "ch",     CountStringHashDJB2("ch"),  RunCosHyperbolicOperation  , Unary  , "\\cosh"  }, 
-{ TanOperation,           "tg",     CountStringHashDJB2("tg"),  RunTanOperation            , Unary  , "\\tan"   },
-{ TanHyperbolicOperation, "th",     CountStringHashDJB2("th"),  RunTanHyperbolicOperation  , Unary  , "\\tanh"  },
-{ ArcSinOperation,        "asin",   CountStringHashDJB2("asin"),RunArcSinOperation         , Unary  , "\\arcsin"},
-{ ArcCosOperation,        "acos",   CountStringHashDJB2("acos"),RunArcCosOperation         , Unary  , "\\arccos"}, 
-{ ArcTanOperation,        "atg",    CountStringHashDJB2("atg"), RunArcTanOperation         , Unary  , "\\arctg" } };
+{ AddictionOperation,       "+",      CountStringHashDJB2("+"),   RunAddictionOperation       , Binary , "+"       },
+{ SubstractionOperation,    "-",      CountStringHashDJB2("-"),   RunSubstractionOperation    , Binary , "-"       },
+{ MultiplicationOperation,  "*",      CountStringHashDJB2("*"),   RunMultiplicationOperation  , Binary , "\\cdot"  },
+{ DivisionOperation,        "/",      CountStringHashDJB2("/"),   RunDIvisionOperation        , Binary , "\\frac"  }, 
+{ SinOperation,             "sin",    CountStringHashDJB2("sin"), RunSinOperation             , Unary  , "\\sin"   },
+{ CosOperation,             "cos",    CountStringHashDJB2("cos"), RunCosOperation             , Unary  , "\\cos"   },
+{ PowOperation,             "pow",    CountStringHashDJB2("pow"), RunPowOperation             , Binary , "^"       },
+{ SinHyperbolicOperation,   "sh",     CountStringHashDJB2("sh"),  RunSinHyperbolicOperation   , Unary  , "\\sinh"  },
+{ CosHyperbolicOperation,   "ch",     CountStringHashDJB2("ch"),  RunCosHyperbolicOperation   , Unary  , "\\cosh"  }, 
+{ TanOperation,             "tg",     CountStringHashDJB2("tg"),  RunTanOperation             , Unary  , "\\tan"   },
+{ TanHyperbolicOperation,   "th",     CountStringHashDJB2("th"),  RunTanHyperbolicOperation   , Unary  , "\\tanh"  },
+{ ArcSinOperation,          "asin",   CountStringHashDJB2("asin"),RunArcSinOperation          , Unary  , "\\arcsin"},
+{ ArcCosOperation,          "acos",   CountStringHashDJB2("acos"),RunArcCosOperation          , Unary  , "\\arccos"}, 
+{ ArcTanOperation,          "atg",    CountStringHashDJB2("atg"), RunArcTanOperation          , Unary  , "\\arctg" },
+{ NaturalLogarithmOperation,"ln",     CountStringHashDJB2("ln"),  RunNaturalLogarithmOperation, Unary  , "\\ln"    } };
 
 const int OPERATIONS_COUNT = sizeof(OPERATIONS_ARRAY) / sizeof(Operation_t);
 
@@ -125,7 +128,7 @@ bool FillTypeAndValue(char **curr_symbol, DiffNode_t *curr_node);
 const Operation_t *CheckIfDataIsOperationAndReturnIt(char *data_string, int data_hash);
 DiffVariable_t *GetVariable(char *data_string, int data_hash);
 
-bool GetSubstractionOrAddictionAndFillNumber(char **curr_symbol, DiffNode_t *curr_node, size_t data_len);
+bool GetAndFillNumber(char **curr_symbol, DiffNode_t *curr_node, size_t data_len);
 bool FillOperation(const Operation_t *curr_operation, char **curr_symbol, DiffNode_t *curr_node, size_t data_len);
 char *GetNextWord(char **curr_symbol, size_t data_len);
 

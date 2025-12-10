@@ -36,6 +36,9 @@
 #define CHOS_(node_1, node_2) \
     CreateNewOperationNode(OperationType, node_1, node_2, OPERATIONS_ARRAY[CosHyperbolicOperation])
 
+#define LN_(node_1, node_2) \
+    CreateNewOperationNode(OperationType, node_1, node_2, OPERATIONS_ARRAY[NaturalLogarithmOperation])
+
 #define CreateNumNode(value) \
     CreateNewNumNode(NumberType, NULL, NULL, value)
 

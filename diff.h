@@ -11,7 +11,7 @@ DiffNode_t *CreateNewNumNode(DiffTypes type, DiffNode_t *left, DiffNode_t *right
 DiffNode_t *CreateNewOperationNode(DiffTypes type, DiffNode_t *left, DiffNode_t *right, Operation_t value);
 DiffNode_t *CreateNewVariableNode(DiffTypes type, DiffNode_t *left, DiffNode_t *right, DiffVariable_t *value);
 
-DiffTree_t *CreateDifferentialTree(DiffTree_t *tree);
+DiffTree_t *CreateDifferentialTree(const DiffTree_t *tree);
 DiffNode_t *GetNodeDifferential(DiffNode_t *node);
 
 DiffNode_t *DifferentialOperationNode(DiffNode_t *node);
@@ -30,8 +30,9 @@ void DeleteNode(DiffNode_t *node);
 
 double CountNodeValue(DiffNode_t* node);
 
-void FillVariableValue(const char *variable_name, double variable_value);
+DiffVariable_t *FillVariableValue(const char *variable_name, double variable_value);
 
 DiffNode_t *SetNodeParent(DiffNode_t *node, DiffNode_t *parent);
 
+DiffTree_t *CountTaylorSeries(const DiffTree_t *tree, int diff_count, double expansion_dot);
 #endif // DIFF_H_INCLUDED

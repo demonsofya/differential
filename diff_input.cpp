@@ -127,8 +127,8 @@ bool FillTypeAndValue(char **curr_symbol, DiffNode_t *curr_node) {
 
 ON_DEBUG(Print_Curr_Input_Information(*curr_symbol, "Dump before reading digit"));
 
-    if (isdigit(**curr_symbol))
-       return GetSubstractionOrAddictionAndFillNumber(curr_symbol, curr_node, data_len);
+    if (isdigit(**curr_symbol) || (**curr_symbol == '-' && isdigit(*((*curr_symbol) + 1))))
+       return GetAndFillNumber(curr_symbol, curr_node, data_len);
 
 ON_DEBUG(Print_Curr_Input_Information(*curr_symbol, "Dump before reading operation"));
 
@@ -163,13 +163,13 @@ bool FillVariable(char **curr_symbol, DiffNode_t *curr_node, DiffVariable_t *cur
     return true;
 }
 
-bool GetSubstractionOrAddictionAndFillNumber(char **curr_symbol, DiffNode_t *curr_node, size_t data_len) {
+bool GetAndFillNumber(char **curr_symbol, DiffNode_t *curr_node, size_t data_len) {
 
     assert(curr_symbol);
     assert(curr_node);
 
     curr_node->type = NumberType;
-    sscanf(*curr_symbol, " %lf", &(curr_node->value.num_type_value));
+    sscanf(*curr_symbol, " %.15g", &(curr_node->value.num_type_value));
     
     (*curr_symbol) += data_len;
     return true;
@@ -180,6 +180,8 @@ bool FillOperation(const Operation_t *curr_operation, char **curr_symbol, DiffNo
     assert(curr_operation);
     assert(curr_symbol);
     assert(curr_node);
+
+ON_DEBUG(fprintf(stderr,"Operation %s, number %d\n", curr_operation->operation_name, curr_operation->operation_type));
 
     curr_node->type = OperationType;
     curr_node->value.op_type_value = *curr_operation;
@@ -222,8 +224,8 @@ DiffVariable_t *GetVariable(char *data_string, int data_hash) {
     variables_count++;
     variables_array = (DiffVariable_t *) realloc(variables_array, sizeof(DiffVariable_t) * variables_count);
 
-    variables_array[variables_count - 1] = {data_string, int(variables_count), CountStringHashDJB2(data_string), 0};
-ON_DEBUG(printf("Variable %s, hash is %d, number %d\n", data_string, variables_array[variables_count - 1].variable_hash, variables_array[variables_count - 1].variable_num));
+    variables_array[variables_count - 1] = {data_string, variables_count - 1, CountStringHashDJB2(data_string), 0};
+ON_DEBUG(fprintf(stderr,"Variable %s, hash is %d, number %d\n", data_string, variables_array[variables_count - 1].variable_hash, variables_array[variables_count - 1].variable_num));
     return &(variables_array[variables_count - 1]);
 }
 
